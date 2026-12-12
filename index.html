@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>温泉キャンプ場さがし</title>
-<meta name="claude:search" content="首都圏から車で行ける、温泉や日帰り湯の近くにあるキャンプ場を探す検索ページ。出発地（現在地や駅）からの距離、都県・エリア、景観・価格・温泉アクセス・穴場度のスコア、歩いて温泉に行けるか、サウナの有無、料金、キーワードで絞り込み、並べ替えて、各キャンプ場の特徴、注意点、おすすめ区画を見られる。深い森の緑と温泉のオレンジを使った、山とテントのイラスト付きのカード一覧。キャンプ場データベース、キャンプ場ファインダー。">
+<meta name="claude:search" content="各キャンプ場の詳細はリンクで共有できる。首都圏から車で行ける、温泉や日帰り湯の近くにあるキャンプ場を探す検索ページ。出発地（現在地や駅）からの距離、都県・エリア、景観・価格・温泉アクセス・穴場度のスコア、歩いて温泉に行けるか、サウナの有無、料金、キーワードで絞り込み、並べ替えて、各キャンプ場の特徴、注意点、おすすめ区画を見られる。深い森の緑と温泉のオレンジを使った、山とテントのイラスト付きのカード一覧。キャンプ場データベース、キャンプ場ファインダー。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
@@ -84,9 +84,6 @@ dialog::backdrop{background:#0008}
 .big{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center}
 .big div{background:var(--soft);border-radius:10px;padding:8px 4px}.big b{display:block;font-size:22px}.big small{font-size:12px;color:var(--mute)}
 .big div:first-child{background:var(--acc);color:#fff}.big div:first-child small{color:#fff}
-.upd{margin-top:16px;font-size:14px;color:var(--mute)}
-.upd p{margin:8px 0}
-#msg{font-weight:700;color:var(--accInk)}
 footer{border-top:1px solid var(--line);padding-block:20px;font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
 </style>
@@ -156,14 +153,6 @@ footer{border-top:1px solid var(--line);padding-block:20px;font-size:14px;color:
 <button class="btn" id="reset" type="button" style="width:100%;margin-top:8px">条件をクリア</button>
 </details>
 
-<details class="upd" id="updbox">
-<summary>データを追加・更新する</summary>
-<p>元のExcel（首都圏_温泉近くキャンプ場リスト.xlsx）に行を足して保存し、ここで読み込むと一覧が入れ替わります。列名は同じままにしてください。スコア（価格・温泉アクセス・総合）は自動で計算します。</p>
-<p>読み込んだデータはこの端末のブラウザだけに保存されます。</p>
-<label class="btn p" style="display:inline-flex;align-items:center;gap:6px">ファイルを選ぶ<input id="file" type="file" accept=".xlsx,.xls,.csv,.json" hidden></label>
-<button class="btn" id="restore" type="button" hidden>元のデータに戻す</button>
-<p id="msg" role="status"></p>
-</details>
 </aside>
 
 <section aria-live="polite">
@@ -331,10 +320,11 @@ function pickHtml(c){
   return `<div><h4>おすすめ区画・サイト選び ${tag}</h4><p>${esc(body)}</p></div>`;
 }
 function open(id){
-  const c=ALL.find(x=>x.id===id);if(!c)return;
+  const c=ALL.find(x=>x.id===id);if(!c)return;$('#dlg').dataset.no=c.no;
   const kv=(k,v,e)=>v?`<dt>${k}</dt><dd>${esc(v)}${e?` <span class="tag est">${e}</span>`:''}</dd>`:'';
   const warn=c.warn.split('／');
   $('#dlg').innerHTML=`<div class="dh"><div><h3>${esc(c.name)}</h3><p>${esc(c.pref)}・${esc(c.area)}　${esc(c.addr)}</p></div><button class="btn" type="button" id="close">閉じる</button></div>
+<div class="db" style="padding-bottom:0"><div class="btns"><button class="btn p" type="button" id="share">このキャンプ場のリンクをコピー</button></div><p id="smsg" role="status" class="where" style="margin:0;overflow-wrap:anywhere"></p></div>
 <div class="db">
 <div class="big"><div><b>${c.tot.toFixed(2)}</b><small>総合</small></div><div><b>${c.view}</b><small>景観</small></div><div><b>${c.ps??'–'}</b><small>価格</small></div><div><b>${c.os}</b><small>温泉</small></div><div><b>${c.ana}</b><small>穴場度</small></div></div>
 ${c.feat?`<div><h4>特徴・おすすめ</h4><p>${esc(c.feat)}</p></div>`:''}
@@ -347,7 +337,11 @@ ${mapBtns(c)}
 ${/^https?:\/\//.test(c.url)?`<p><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(c.url)}" target="_blank" rel="noopener">公式・掲載ページを開く</a></p><p style="font-size:13px;color:var(--mute);overflow-wrap:anywhere">${esc(c.url)}</p>`:'<p class="where">公式ページの情報はまだありません。</p>'}
 </div>`;
   $('#dlg').showModal();
+  if(location.hash!=='#c-'+c.no)history.replaceState(null,'','#c-'+c.no);
+  document.title=c.name+'｜温泉キャンプ場さがし';
 }
+function route(){const m=location.hash.match(/^#c-(\d+)$/);if(m){const c=ALL.find(x=>x.no===+m[1]);if(c&&!($('#dlg').open&&$('#dlg').dataset.no===m[1])){if($('#dlg').open)$('#dlg').close();open(c.id)}}else if($('#dlg').open)$('#dlg').close()}
+window.addEventListener('hashchange',route);
 
 // events
 $('#ogo').addEventListener('click',searchOrigin);
@@ -362,35 +356,19 @@ $('#list').addEventListener('click',e=>{const s=e.target.closest('.star');
   if(s){e.stopPropagation();const id=s.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);LS.set('camp_favs',[...favs]);s.setAttribute('aria-pressed',favs.has(id));if(F.fav)render();return}
   const c=e.target.closest('.card');if(c)open(c.dataset.id)});
 $('#list').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('card')){e.preventDefault();open(e.target.dataset.id)}});
-$('#dlg').addEventListener('click',e=>{if(e.target.id==='close'||e.target===$('#dlg'))$('#dlg').close()});
+$('#dlg').addEventListener('click',async e=>{
+  if(e.target.id==='share'){const u=location.href;try{await navigator.clipboard.writeText(u);$('#smsg').textContent='リンクをコピーしました：'+u}catch(err){$('#smsg').textContent='このリンクを長押し・選択してコピーしてください：'+u}return}
+  if(e.target.id==='close'||e.target===$('#dlg'))$('#dlg').close()});
+$('#dlg').addEventListener('close',()=>{if(location.hash.startsWith('#c-'))history.replaceState(null,'',location.pathname+location.search);document.title='温泉キャンプ場さがし'});
 
-// data import
-const msg=t=>$('#msg').textContent=t;
-function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,ng)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ng(new Error('読み込み用ライブラリを取得できませんでした'));document.head.appendChild(s)})}
-$('#file').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;msg('読み込み中…');
-  try{
-    let rows;
-    if(/\.json$/i.test(f.name))rows=JSON.parse(await f.text());
-    else{await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-      const ws=wb.Sheets['キャンプ場リスト']||wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{defval:''});}
-    if(!Array.isArray(rows)||!rows.some(r=>r&&r['キャンプ場名']))throw new Error('「キャンプ場名」の列が見つかりません');
-    rows=rows.filter(r=>String(r['キャンプ場名']??'').trim());
-    LS.set('camp_data',rows);setData(rows);$('#restore').hidden=false;msg(`${rows.length}件を読み込みました。`);
-  }catch(err){msg('読み込めませんでした：'+err.message)}
-  e.target.value='';
-});
-$('#restore').addEventListener('click',()=>{try{localStorage.removeItem('camp_data')}catch(e){}$('#restore').hidden=true;boot(true)});
 
 if(matchMedia('(max-width:959px)').matches)$('#fp').open=false;
 
-async function boot(fresh){
-  const saved=fresh?null:LS.get('camp_data',null);
-  if(saved&&saved.length){setData(saved);$('#restore').hidden=false;msg(`この端末で読み込んだデータ（${saved.length}件）を表示中`);return}
-  try{const r=await fetch('camps.json');setData(await r.json());if(fresh)msg('元のデータに戻しました。')}
+async function boot(){
+  try{const r=await fetch('camps.json');setData(await r.json());route()}
   catch(e){$('#list').innerHTML='<p class="empty">データを読み込めませんでした。ページを再読み込みしてください。</p>'}
 }
-boot(false);
+boot();
 }
 </script>
 </body>
