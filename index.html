@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>温泉キャンプ場さがし</title>
-<meta name="claude:search" content="首都圏から車で行ける、温泉や日帰り湯の近くにあるキャンプ場を探す検索ページ。都県・エリア、景観・価格・温泉アクセス・穴場度のスコア、歩いて温泉に行けるか、サウナの有無、料金、キーワードで絞り込み、並べ替えて、各キャンプ場の特徴、注意点、おすすめ区画を見られる。深い森の緑と温泉のオレンジを使った、山とテントのイラスト付きのカード一覧。キャンプ場データベース、キャンプ場ファインダー。">
+<meta name="claude:search" content="首都圏から車で行ける、温泉や日帰り湯の近くにあるキャンプ場を探す検索ページ。出発地（現在地や駅）からの距離、都県・エリア、景観・価格・温泉アクセス・穴場度のスコア、歩いて温泉に行けるか、サウナの有無、料金、キーワードで絞り込み、並べ替えて、各キャンプ場の特徴、注意点、おすすめ区画を見られる。深い森の緑と温泉のオレンジを使った、山とテントのイラスト付きのカード一覧。キャンプ場データベース、キャンプ場ファインダー。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
@@ -53,6 +53,8 @@ select,input[type=search]{width:100%;min-height:44px;border:1px solid var(--line
 .top{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .card h3{margin:0;font-size:18px;line-height:1.35}
 .where{font-size:14px;color:var(--mute)}
+.dist{font-size:14px;font-weight:700;color:var(--accInk)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns a{display:inline-flex;align-items:center;text-decoration:none}
 .tot{flex:none;text-align:center;background:var(--forest);color:#fff;border-radius:12px;padding:6px 10px;min-width:62px}
 .tot b{display:block;font-size:24px;line-height:1.1}.tot small{font-size:12px;opacity:.85}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -114,6 +116,15 @@ footer{border-top:1px solid var(--line);padding-block:20px;font-size:14px;color:
 <aside>
 <details id="fp" open>
 <summary>絞り込み <span id="fcount"></span></summary>
+<label class="f" for="origin">出発地からの距離</label>
+<select id="origin"><option value="">使わない</option><option value="here">現在地</option><option value="custom" hidden>（検索した場所）</option></select>
+<div class="row2" style="margin-top:8px">
+<input id="oq" type="search" placeholder="駅名・住所で探す" aria-label="出発地を駅名・住所で探す">
+<button class="btn" id="ogo" type="button">出発地にする</button>
+</div>
+<p id="omsg" role="status" style="margin:4px 0 0;font-size:14px;color:var(--mute)"></p>
+<label class="f" for="maxd">距離の上限（直線）</label>
+<select id="maxd"><option value="">上限なし</option><option>50</option><option>80</option><option>100</option><option>150</option><option>200</option></select>
 <label class="f" for="q">キーワード</label>
 <input id="q" type="search" placeholder="例: 富士山、直火、ペット、湖">
 <label class="f">都県</label>
@@ -159,7 +170,7 @@ footer{border-top:1px solid var(--line);padding-block:20px;font-size:14px;color:
 <div class="bar">
 <h2><span id="hit">0</span>件</h2>
 <label>並べ替え <select id="sort">
-<option value="tot">総合スコアが高い順</option><option value="view">景観が良い順</option><option value="cheap">安い順</option><option value="onsen">温泉が近い順</option><option value="ana">穴場度が高い順</option><option value="near">都心から近い順</option><option value="no">リスト番号順</option>
+<option value="dist">出発地から近い順</option><option value="tot">総合スコアが高い順</option><option value="view">景観が良い順</option><option value="cheap">安い順</option><option value="onsen">温泉が近い順</option><option value="ana">穴場度が高い順</option><option value="near">都心から近い順</option><option value="no">リスト番号順</option>
 </select></label>
 </div>
 <div id="list"><p class="empty">読み込み中…</p></div>
@@ -198,11 +209,47 @@ function prep(r,i){
     sy:sauna.startsWith('あり'),sc:sauna.startsWith('あり')&&!sauna.includes('推定'),sn:sauna.startsWith('なし'),
     site:String(g('サイトタイプ')),priceTxt:String(g('料金(公表値)')),price,view,ps,os,tot,ana:num(r['穴場度'])??3,hours:num(r['都心から車(時間)']),
     scene:String(g('景観の特徴')),feat:String(g('特徴・おすすめ')),pick:String(g('おすすめ区画・サイト選び')),warn:String(g('懸念点・注意')),url:String(g('公式・掲載URL')),conf,
-    unsure:conf.includes('要確認')||conf.includes('推定')};
+    unsure:conf.includes('要確認')||conf.includes('推定'),
+    lat:num(r['緯度']),lng:num(r['経度']),prec:String(g('位置の精度'))};
 }
 
+const STA=[['新宿駅',35.6896,139.7006],['東京駅',35.6812,139.7671],['池袋駅',35.7295,139.7109],['渋谷駅',35.658,139.7016],['品川駅',35.6285,139.7388],['立川駅',35.698,139.4137],['八王子駅',35.6556,139.3389],['町田駅',35.542,139.4455],['横浜駅',35.4657,139.6223],['川崎駅',35.5313,139.6969],['大宮駅',35.9064,139.6239],['千葉駅',35.613,140.1135],['船橋駅',35.7017,139.9853],['柏駅',35.8622,139.9709]];
+$('#origin').insertAdjacentHTML('beforeend',STA.map((s,i)=>`<option value="s${i}">${s[0]}</option>`).join(''));
+let O=null;
+const km=(a,c)=>{const r=Math.PI/180,dl=(c.lat-a.lat)*r,dn=(c.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(c.lat*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const omsg=t=>$('#omsg').textContent=t;
+function setOrigin(){
+  const v=F.origin;omsg('');
+  if(!v){O=null;return Promise.resolve()}
+  if(v[0]==='s'){const s=STA[+v.slice(1)];O=s?{name:s[0],lat:s[1],lng:s[2]}:null;return Promise.resolve()}
+  if(v==='custom'&&F.oc){O=F.oc;$('#origin').options[2].hidden=false;$('#origin').options[2].textContent=F.oc.name;return Promise.resolve()}
+  if(v==='here'){
+    O=null;omsg('現在地を取得中…');
+    return new Promise(ok=>{
+      if(!navigator.geolocation){omsg('この画面では現在地を使えません。駅を選ぶか、駅名・住所で探してください。');return ok()}
+      navigator.geolocation.getCurrentPosition(p=>{O={name:'現在地',lat:p.coords.latitude,lng:p.coords.longitude};omsg('現在地を出発地にしました。');ok()},
+        ()=>{omsg('現在地を取得できませんでした（この画面では使えない場合があります）。駅を選ぶか、駅名・住所で探してください。');ok()},{timeout:10000,maximumAge:600000});
+    });
+  }
+  O=null;return Promise.resolve();
+}
+async function searchOrigin(){
+  const q=$('#oq').value.trim();if(!q)return;omsg('検索中…');
+  const st=STA.findIndex(s=>s[0].replace('駅','')===q.replace(/駅$/,''));
+  if(st>=0){F.origin='s'+st;$('#origin').value=F.origin;await setOrigin();LS.set('camp_filters',F);if(!F.sort||F.sort==='tot'){F.sort='dist';$('#sort').value='dist'}render();return}
+  try{
+    const r=await fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q='+encodeURIComponent(q));
+    const j=await r.json();if(!j.length){omsg('見つかりませんでした。別の書き方で試してください。');return}
+    const [lng,lat]=j[0].geometry.coordinates;
+    F.oc={name:j[0].properties.title||q,lat,lng};F.origin='custom';
+    const op=$('#origin').options[2];op.hidden=false;op.textContent=F.oc.name;$('#origin').value='custom';
+    await setOrigin();omsg(`「${F.oc.name}」を出発地にしました。`);
+    if(!F.sort||F.sort==='tot'){F.sort='dist';$('#sort').value='dist'}
+    LS.set('camp_filters',F);render();
+  }catch(e){omsg('この画面では住所検索が使えません。一覧から駅を選んでください。')}
+}
 let ALL=[], favs=new Set(LS.get('camp_favs',[]));
-const ids=['q','area','walk','sauna','bath','price','hours','mtot','mana','mview','mprice','monsen','conf','sort'];
+const ids=['origin','maxd','q','area','walk','sauna','bath','price','hours','mtot','mana','mview','mprice','monsen','conf','sort'];
 const F=Object.assign({prefs:[],nop:true,fav:false},LS.get('camp_filters',{}));
 
 for(const id of ['mana','mview','mprice','monsen'])$('#'+id).innerHTML='<option value="">下限なし</option>'+[2,3,4,5].map(n=>`<option value="${n}">${n}以上</option>`).join('');
@@ -212,7 +259,7 @@ function setData(rows){
   $('#total').textContent=ALL.length;
   const ps=[...new Set(ALL.map(c=>c.pref))].sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b,'ja'));
   $('#prefs').innerHTML=ps.map(p=>`<button type="button" class="chip" data-p="${esc(p)}" aria-pressed="${F.prefs.includes(p)}">${esc(p)}</button>`).join('');
-  fillAreas();restore();render();
+  fillAreas();restore();render();setOrigin().then(render);
 }
 function fillAreas(){
   const src=F.prefs.length?ALL.filter(c=>F.prefs.includes(c.pref)):ALL;
@@ -227,6 +274,7 @@ function read(){for(const id of ids)F[id]=$('#'+id).value;F.nop=$('#nop').checke
 function match(c){
   if(F.prefs.length&&!F.prefs.includes(c.pref))return false;
   if(F.area&&c.area!==F.area)return false;
+  if(F.maxd&&O){if(c.d===null||c.d>+F.maxd)return false}
   if(F.walk){if(F.walk==='4'?c.mv!==4:(!c.mv||c.mv>+F.walk))return false}
   if(F.sauna==='y'&&!c.sy)return false;
   if(F.sauna==='c'&&!c.sc)return false;
@@ -246,7 +294,7 @@ function match(c){
   return true;
 }
 const SORTS={tot:(a,b)=>b.tot-a.tot,view:(a,b)=>b.view-a.view||b.tot-a.tot,cheap:(a,b)=>(a.price??1e9)-(b.price??1e9),
-  onsen:(a,b)=>b.os-a.os||(a.min??99)-(b.min??99),ana:(a,b)=>b.ana-a.ana||b.tot-a.tot,near:(a,b)=>(a.hours??99)-(b.hours??99)||b.tot-a.tot,no:(a,b)=>a.no-b.no};
+  onsen:(a,b)=>b.os-a.os||(a.min??99)-(b.min??99),ana:(a,b)=>b.ana-a.ana||b.tot-a.tot,near:(a,b)=>(a.hours??99)-(b.hours??99)||b.tot-a.tot,no:(a,b)=>a.no-b.no,dist:(a,b)=>(a.d??1e9)-(b.d??1e9)};
 
 const yen=n=>n===null?'料金不明':'約'+n.toLocaleString('ja-JP')+'円';
 const posTxt=c=>['場内','併設','隣接'].includes(c.pos)?'温泉'+c.pos:c.pos?`温泉まで${c.pos}${c.min??'?'}分`:'';
@@ -254,12 +302,14 @@ const saunaTag=c=>c.sy?`<span class="tag s${c.sc?'':' est'}">サウナ${c.sc?'�
 const bar=(l,v,h)=>`<span>${l}</span><i><u class="${h?'h':''}" style="width:${(v??0)*20}%"></u></i><span>${v??'–'}</span>`;
 
 function render(){
-  const act=['q','area','walk','sauna','bath','price','hours','mtot','mana','mview','mprice','monsen','conf'].filter(k=>F[k]).length+F.prefs.length+(F.fav?1:0)+(F.nop?0:1);
+  const act=['maxd','q','area','walk','sauna','bath','price','hours','mtot','mana','mview','mprice','monsen','conf'].filter(k=>F[k]).length+F.prefs.length+(F.fav?1:0)+(F.nop?0:1);
   $('#fcount').textContent=act?`（${act}件の条件）`:'';
-  const res=ALL.filter(match).sort(SORTS[F.sort]||SORTS.tot);
+  for(const c of ALL)c.d=O&&c.lat!==null?km(O,c):null;
+  const sk=F.sort==='dist'&&!O?'tot':F.sort;
+  const res=ALL.filter(match).sort(SORTS[sk]||SORTS.tot);
   $('#hit').textContent=res.length;
   $('#list').innerHTML=res.length?res.map(c=>`<article class="card" tabindex="0" data-id="${esc(c.id)}">
-<div class="top"><div><h3>${esc(c.name)}</h3><div class="where">${esc(c.pref)}・${esc(c.area)}${c.hours?`　都心から約${c.hours}時間`:''}</div></div>
+<div class="top"><div><h3>${esc(c.name)}</h3><div class="where">${esc(c.pref)}・${esc(c.area)}${c.hours?`　都心から約${c.hours}時間`:''}</div>${c.d!==null&&c.d!==undefined?`<div class="dist">${esc(O.name)}から 直線約${Math.round(c.d)}km</div>`:''}</div>
 <button class="star" type="button" aria-label="お気に入り" aria-pressed="${favs.has(c.id)}" data-f="${esc(c.id)}">★</button>
 <div class="tot"><b>${c.tot.toFixed(2)}</b><small>総合</small></div></div>
 <div class="tags">${c.mv?`<span class="tag${c.mv<4?' s':''}">${c.mv<4?'温泉へ歩ける':'温泉へは車'}</span>`:''}<span class="tag">${esc(posTxt(c))}</span><span class="tag${c.price===null?' est':''}">${esc(yen(c.price))}</span>${saunaTag(c)}${c.unsure?'<span class="tag est">要確認あり</span>':''}</div>
@@ -267,6 +317,13 @@ function render(){
 <p class="feat">${esc(c.feat||c.scene)}</p></article>`).join(''):'<p class="empty">条件に合うキャンプ場がありません。条件をゆるめてみてください。</p>';
 }
 
+function mapBtns(c){
+  const q=encodeURIComponent(c.name+' '+c.pref+' '+c.addr.replace(/[(（].*?[)）]/g,''));
+  const dest='&destination='+q;
+  const org=O?`&origin=${O.lat},${O.lng}`:'';
+  const dtxt=c.d!=null?`<p class="where">${esc(O.name)}から直線で約${Math.round(c.d)}km${/市町村/.test(c.prec)?'（位置は町村の中心で計算した目安）':''}。車での実際の距離や時間はGoogleマップで確かめてください。</p>`:'';
+  return `<div><h4>地図・経路</h4>${dtxt}<div class="btns"><a class="btn" href="https://www.google.com/maps/dir/?api=1${org}${dest}&travelmode=driving" target="_blank" rel="noopener">Googleマップで経路を見る</a><a class="btn" href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener">地図で場所を見る</a></div></div>`;
+}
 function pickHtml(c){
   if(!c.pick)return '';
   const m=c.pick.match(/^【(記事|目安)】\s*/);const body=m?c.pick.slice(m[0].length):c.pick;
@@ -286,17 +343,21 @@ ${c.warn?`<div class="warnbox"><h4>懸念点・注意</h4><p>${warn.map(esc).joi
 <div><h4>温浴施設</h4><dl class="kv">${kv('施設',c.bath)}${kv('近さ',posTxt(c))}${kv('移動',c.mvTxt)}${kv('料金(大人)',c.fee)}${kv('サウナ',c.sauna,/推定|要確認/.test(c.sauna)?'未確認':'')}</dl></div>
 <div><h4>サイトと料金</h4><dl class="kv">${kv('サイト',c.site)}${kv('公表料金',c.priceTxt)}<dt>1泊の目安</dt><dd>${esc(yen(c.price))}（大人2名1組）${c.price===null?' <span class="tag est">要確認</span>':''}</dd>${kv('景観',c.scene)}${kv('都心から',c.hours?`車で約${c.hours}時間`:'')}</dl></div>
 <div><dl class="kv">${kv('情報の確かさ',c.conf,c.unsure?'行く前に確認':'')}</dl></div>
+${mapBtns(c)}
 ${/^https?:\/\//.test(c.url)?`<p><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(c.url)}" target="_blank" rel="noopener">公式・掲載ページを開く</a></p><p style="font-size:13px;color:var(--mute);overflow-wrap:anywhere">${esc(c.url)}</p>`:'<p class="where">公式ページの情報はまだありません。</p>'}
 </div>`;
   $('#dlg').showModal();
 }
 
 // events
-document.addEventListener('input',e=>{if(ids.includes(e.target.id)||['nop','fav'].includes(e.target.id)){read();render()}});
+$('#ogo').addEventListener('click',searchOrigin);
+$('#oq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchOrigin()}});
+$('#origin').addEventListener('change',async()=>{read();await setOrigin();if(O&&(!F.sort||F.sort==='tot')){F.sort='dist';$('#sort').value='dist';read()}render()});
+document.addEventListener('input',e=>{if(e.target.id==='origin')return;if(ids.includes(e.target.id)||['nop','fav'].includes(e.target.id)){read();render()}});
 $('#prefs').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const p=b.dataset.p;
   F.prefs=F.prefs.includes(p)?F.prefs.filter(x=>x!==p):[...F.prefs,p];b.setAttribute('aria-pressed',F.prefs.includes(p));fillAreas();read();render()});
 $('#reset').addEventListener('click',()=>{for(const id of ids)if(id!=='sort'){F[id]='';$('#'+id).value=''}F.prefs=[];F.nop=true;F.fav=false;
-  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed','false'));fillAreas();restore();read();render()});
+  document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed','false'));fillAreas();restore();read();setOrigin().then(render)});
 $('#list').addEventListener('click',e=>{const s=e.target.closest('.star');
   if(s){e.stopPropagation();const id=s.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);LS.set('camp_favs',[...favs]);s.setAttribute('aria-pressed',favs.has(id));if(F.fav)render();return}
   const c=e.target.closest('.card');if(c)open(c.dataset.id)});
